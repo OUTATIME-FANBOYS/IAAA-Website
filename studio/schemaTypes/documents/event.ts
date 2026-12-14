@@ -103,7 +103,8 @@ export const event = defineType({
       title: 'Report PDF',
       type: 'file',
       readOnly: true,
-      description: 'Made by “Create report” (Administrators only). Making it again replaces this file.',
+      description:
+        'Made by “Create report” (Administrators only). Making it again replaces this file.',
     }),
     defineField({
       name: 'reportPdfGeneratedAt',
