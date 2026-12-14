@@ -41,7 +41,7 @@ function processPending() {
   const cols = headerMap(sheet);
   const last = sheet.getLastRow();
   for (let row = 2; row <= last; row++) {
-    const status = String(sheet.getRange(row, cols.Status).getValue() || '');
+    const status = String(sheet.getRange(row, cols.status).getValue() || '');
     if (status === '' || status.startsWith('Error')) processRow(sheet, row);
   }
 }
@@ -51,8 +51,8 @@ function processPending() {
 function processRow(sheet, row) {
   const cols = headerMap(sheet);
   const values = sheet.getRange(row, 1, 1, sheet.getLastColumn()).getValues()[0];
-  const get = (name) => (cols[name] ? String(values[cols[name] - 1] ?? '').trim() : '');
-  const setStatus = (text) => sheet.getRange(row, cols.Status).setValue(text);
+  const get = (name) => (cols[name.toLowerCase()] ? String(values[cols[name.toLowerCase()] - 1] ?? '').trim() : '');
+  const setStatus = (text) => sheet.getRange(row, cols.status).setValue(text);
 
   const email = get('Email address').toLowerCase();
   const who = lookupAllowlist(email);
@@ -103,7 +103,7 @@ function parsePress(get, cols, values) {
   const url = get('Link');
   if (!/^https:\/\/[^\s]+$/i.test(url) || url.length > MAX.link) return { error: 'link must be a full https address' };
   const source = get('Source').slice(0, MAX.source);
-  const rawDate = cols.Date ? values[cols.Date - 1] : null;
+  const rawDate = cols.date ? values[cols.date - 1] : null;
   const date = rawDate instanceof Date ? Utilities.formatDate(rawDate, Session.getScriptTimeZone(), 'yyyy-MM-dd') : '';
   return { doc: { title, url, ...(source ? { source } : {}), ...(date ? { date } : {}) } };
 }
@@ -206,7 +206,7 @@ function sanityMutate(mutations) {
 
 function headerMap(sheet) {
   const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-  return headers.reduce((acc, h, i) => ((acc[String(h).trim()] = i + 1), acc), {});
+  return headers.reduce((acc, h, i) => ((acc[String(h).trim().toLowerCase()] = i + 1), acc), {});
 }
 
 function isDryRun() {
