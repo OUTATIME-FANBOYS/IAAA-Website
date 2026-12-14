@@ -98,6 +98,19 @@ export const event = defineType({
       type: 'projectReport',
       description: 'Optional long-form report, shown on the event page after the article.',
     }),
+    defineField({
+      name: 'reportPdf',
+      title: 'Report PDF',
+      type: 'file',
+      readOnly: true,
+      description: 'Made by “Create report” (Administrators only). Making it again replaces this file.',
+    }),
+    defineField({
+      name: 'reportPdfGeneratedAt',
+      title: 'Report PDF made on',
+      type: 'datetime',
+      readOnly: true,
+    }),
     defineField({name: 'videoUrl', type: 'url'}),
     defineField({
       name: 'legacyUrl',
