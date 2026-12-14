@@ -3,6 +3,7 @@ import {structureTool} from 'sanity/structure'
 import {visionTool} from '@sanity/vision'
 import {schemaTypes} from './schemaTypes'
 import {structure} from './structure'
+import {CreateReportAction} from './actions/createReport'
 
 export default defineConfig({
   name: 'default',
@@ -14,9 +15,13 @@ export default defineConfig({
   plugins: [structureTool({structure}), visionTool()],
 
   document: {
-    // Invites must stay drafts (see schemaTypes/documents/memberInvite.ts).
-    actions: (prev, {schemaType}) =>
-      schemaType === 'memberInvite' ? prev.filter(({action}) => action !== 'publish') : prev,
+    actions: (prev, {schemaType}) => {
+      // Invites must stay drafts (see schemaTypes/documents/memberInvite.ts).
+      if (schemaType === 'memberInvite') return prev.filter(({action}) => action !== 'publish')
+      // Administrators only; the website checks the role again (see actions/createReport.tsx).
+      if (schemaType === 'event') return [...prev, CreateReportAction]
+      return prev
+    },
   },
 
   schema: {
