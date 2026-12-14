@@ -24,6 +24,7 @@ function setupTriggers() {
   ScriptApp.getProjectTriggers().forEach((t) => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('onFormSubmit').forSpreadsheet(SpreadsheetApp.getActive()).onFormSubmit().create();
   ScriptApp.newTrigger('processPending').timeBased().everyMinutes(15).create();
+  ScriptApp.newTrigger('sendInvites').timeBased().everyDays(1).atHour(9).create();
 }
 
 // ---------------------------------------------------------------- entry points
@@ -40,7 +41,7 @@ function processPending() {
   const cols = headerMap(sheet);
   const last = sheet.getLastRow();
   for (let row = 2; row <= last; row++) {
-    const status = String(sheet.getRange(row, cols.Status).getValue() || '');
+    const status = String(sheet.getRange(row, cols.status).getValue() || '');
     if (status === '' || status.startsWith('Error')) processRow(sheet, row);
   }
 }
@@ -50,8 +51,8 @@ function processPending() {
 function processRow(sheet, row) {
   const cols = headerMap(sheet);
   const values = sheet.getRange(row, 1, 1, sheet.getLastColumn()).getValues()[0];
-  const get = (name) => (cols[name] ? String(values[cols[name] - 1] ?? '').trim() : '');
-  const setStatus = (text) => sheet.getRange(row, cols.Status).setValue(text);
+  const get = (name) => (cols[name.toLowerCase()] ? String(values[cols[name.toLowerCase()] - 1] ?? '').trim() : '');
+  const setStatus = (text) => sheet.getRange(row, cols.status).setValue(text);
 
   const email = get('Email address').toLowerCase();
   const who = lookupAllowlist(email);
@@ -102,7 +103,7 @@ function parsePress(get, cols, values) {
   const url = get('Link');
   if (!/^https:\/\/[^\s]+$/i.test(url) || url.length > MAX.link) return { error: 'link must be a full https address' };
   const source = get('Source').slice(0, MAX.source);
-  const rawDate = cols.Date ? values[cols.Date - 1] : null;
+  const rawDate = cols.date ? values[cols.date - 1] : null;
   const date = rawDate instanceof Date ? Utilities.formatDate(rawDate, Session.getScriptTimeZone(), 'yyyy-MM-dd') : '';
   return { doc: { title, url, ...(source ? { source } : {}), ...(date ? { date } : {}) } };
 }
@@ -122,6 +123,63 @@ function lookupAllowlist(email) {
   if (!hit) return null;
   const active = String(hit[a]).toUpperCase() === 'TRUE';
   return active ? { memberId: String(hit[m]).trim() } : null;
+}
+
+// ---------------------------------------------------------------- invites
+
+const INVITE_MAX_PER_RUN = 50;
+
+/**
+ * Daily trigger. Emails the artwork-submission form link to each active allowlisted artist
+ * whose inviteSentAt is empty, then stamps inviteSentAt. Uses MailApp (the sheet owner's Google
+ * account), so no third-party email service is needed.
+ */
+function sendInvites() {
+  const formUrl = PropertiesService.getScriptProperties().getProperty('FORM_URL');
+  if (!formUrl || !/^https:\/\//.test(formUrl)) throw new Error('FORM_URL script property must be an https link to the form');
+  const sheet = SpreadsheetApp.getActive().getSheetByName(SHEET.allowlist);
+  const rows = sheet.getDataRange().getValues();
+  const head = rows[0];
+  const e = head.indexOf('email');
+  const m = head.indexOf('memberId');
+  const a = head.indexOf('active');
+  const n = head.indexOf('name');
+  const s = head.indexOf('inviteSentAt');
+  if ([e, m, a, s].some((i) => i < 0)) throw new Error('Allowlist needs columns: email, memberId, active, name, inviteSentAt');
+
+  const dry = isDryRun();
+  let quota = MailApp.getRemainingDailyQuota();
+  let sent = 0;
+  for (let i = 1; i < rows.length && sent < INVITE_MAX_PER_RUN; i++) {
+    const r = rows[i];
+    const email = String(r[e]).trim().toLowerCase();
+    if (!email || String(r[a]).toUpperCase() !== 'TRUE' || r[s]) continue;
+    if (!dry && quota <= 0) { log('', 'invites paused', 'daily mail quota reached'); break; }
+
+    const name = n >= 0 ? String(r[n]).trim() : '';
+    const greeting = name ? `Hello ${name},` : 'Hello,';
+    const body = [
+      greeting,
+      '',
+      'Thank you for being part of the Indian American Artists Association.',
+      'You can now add your artworks and press through this form:',
+      formUrl,
+      '',
+      'Please sign in with the Google account this email was sent to. Submissions are reviewed before they appear on the site.',
+      '',
+      'If you did not expect this email, reply and let us know.',
+    ].join('\n');
+
+    if (dry) {
+      log(email, 'dry run invite', String(r[m]));
+    } else {
+      MailApp.sendEmail(email, 'Add your artworks to the IAAA website', body);
+      sheet.getRange(i + 1, s + 1).setValue(new Date());
+      log(email, 'invite sent', String(r[m]));
+      quota--;
+    }
+    sent++;
+  }
 }
 
 // ---------------------------------------------------------------- Sanity
@@ -148,7 +206,7 @@ function sanityMutate(mutations) {
 
 function headerMap(sheet) {
   const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-  return headers.reduce((acc, h, i) => ((acc[String(h).trim()] = i + 1), acc), {});
+  return headers.reduce((acc, h, i) => ((acc[String(h).trim().toLowerCase()] = i + 1), acc), {});
 }
 
 function isDryRun() {
