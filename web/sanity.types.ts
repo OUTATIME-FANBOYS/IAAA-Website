@@ -449,6 +449,13 @@ export type ArtworkReference = {
   [internalGroqTypeReferenceTo]?: "artwork";
 };
 
+export type SanityFileAssetReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "sanity.fileAsset";
+};
+
 export type Event = {
   _id: string;
   _type: "event";
@@ -514,6 +521,12 @@ export type Event = {
     } & ImageWithAlt
   >;
   report?: ProjectReport;
+  reportPdf?: {
+    asset?: SanityFileAssetReference;
+    media?: unknown;
+    _type: "file";
+  };
+  reportPdfGeneratedAt?: string;
   videoUrl?: string;
   legacyUrl?: string;
 };
@@ -881,6 +894,44 @@ export type SanityImageHotspot = {
   width?: number;
 };
 
+export type SanityReleaseMetadata = {
+  _type: "sanity.releaseMetadata";
+  title?: string;
+  description?: string;
+  releaseType?: "asap" | "scheduled" | "undecided";
+  intendedPublishAt?: string;
+  cardinality?: "many" | "one";
+};
+
+export type SystemRelease = {
+  _id: string;
+  _type: "system.release";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  name?: string;
+  state?:
+    | "active"
+    | "archiving"
+    | "unarchiving"
+    | "archived"
+    | "published"
+    | "publishing"
+    | "scheduled"
+    | "scheduling";
+  error?: {
+    message?: string;
+  };
+  publishAt?: string;
+  publishedAt?: string;
+  metadata?: SanityReleaseMetadata;
+  finalDocumentStates?: Array<{
+    id?: string;
+    _key: string;
+  }>;
+  userId?: string;
+};
+
 export type SanityImagePaletteSwatch = {
   _type: "sanity.imagePaletteSwatch";
   background?: string;
@@ -1009,6 +1060,7 @@ export type AllSanitySchemaTypes =
   | Role
   | NewsItem
   | ArtworkReference
+  | SanityFileAssetReference
   | Event
   | Slug
   | Artwork
@@ -1019,6 +1071,8 @@ export type AllSanitySchemaTypes =
   | Page
   | SanityImageCrop
   | SanityImageHotspot
+  | SanityReleaseMetadata
+  | SystemRelease
   | SanityImagePaletteSwatch
   | SanityImagePalette
   | SanityImageDimensions
@@ -1541,7 +1595,7 @@ export type PAGE_QUERY_RESULT = {
 // Variable: PAGE_SLUGS_QUERY
 // Query: *[_type == "page" && defined(slug.current)]{ "slug": slug.current }
 export type PAGE_SLUGS_QUERY_RESULT = Array<{
-  slug: string | null;
+  slug: string;
 }>;
 
 // Source: ../web/src/sanity/lib/queries.ts
@@ -1550,7 +1604,7 @@ export type PAGE_SLUGS_QUERY_RESULT = Array<{
 export type EVENTS_QUERY_RESULT = Array<{
   _id: string;
   title: string | null;
-  slug: string | null;
+  slug: string;
   year: number | null;
   type: string | "exhibition" | "other" | "retreat" | "workshop" | null;
   summary: string | null;
@@ -1715,7 +1769,7 @@ export type EVENT_QUERY_RESULT = {
 export type MEMBERS_QUERY_RESULT = Array<{
   _id: string;
   name: string | null;
-  slug: string | null;
+  slug: string;
   roleTitle: string | null;
   group: "advisory" | "leadership" | "member" | null;
   isFounder: boolean | null;
@@ -1802,7 +1856,7 @@ export type MEMBER_QUERY_RESULT = {
 export type FOUNDERS_QUERY_RESULT = Array<{
   _id: string;
   name: string | null;
-  slug: string | null;
+  slug: string;
   photo: {
     asset: SanityImageAssetReference | null;
     hotspot: SanityImageHotspot | null;

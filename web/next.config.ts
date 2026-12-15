@@ -39,6 +39,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Profile photos are resized in the browser to under 4 MB; Vercel itself caps request bodies at 4.5 MB.
   experimental: { serverActions: { bodySizeLimit: "5mb" } },
+  // The report PDF is printed by Chromium on the function (features/reports). Its binary is loaded at run time,
+  // so it is kept out of the bundle and traced into the route instead.
+  serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],
+  outputFileTracingIncludes: {
+    "/api/reports": ["./node_modules/@sparticuz/chromium/bin/**"],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
