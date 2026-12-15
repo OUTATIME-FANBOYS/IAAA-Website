@@ -18,7 +18,8 @@ import { projectId } from "@/sanity/lib/client";
  * Called by the "Create report" action in Sanity Studio, which sends the Studio user's token as a Bearer token.
  */
 export const runtime = "nodejs";
-export const maxDuration = 300;
+// Vercel's Hobby (free) plan allows 60 seconds per function. Pro allows 300.
+export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 // Sanity Studio runs on <name>.sanity.studio (or localhost:3333 in development). Nothing else may call this from a browser.
