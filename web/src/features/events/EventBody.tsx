@@ -5,7 +5,16 @@ import { lightboxLabels, type SiteLabels } from "@/sanity/lib/settings";
 import { eventDate, googleCalendarUrl, type Event } from "./data";
 
 /** Two-column editorial body: captioned figures on the left, article on the right. */
-export function EventBody({ event, labels }: { event: Event; labels: SiteLabels }) {
+export function EventBody({
+  event,
+  labels,
+  showActions = true,
+}: {
+  event: Event;
+  labels: SiteLabels;
+  /** False in the printed report, where the calendar and navigation buttons make no sense. */
+  showActions?: boolean;
+}) {
   const calendarUrl = googleCalendarUrl(event);
   const facts: { label: string; value: string }[] = [
     ...(labels.eventDate && eventDate(event) ? [{ label: labels.eventDate, value: eventDate(event) }] : []),
@@ -79,14 +88,16 @@ export function EventBody({ event, labels }: { event: Event; labels: SiteLabels 
             </ul>
           </LightboxGroup>
         ) : null}
-        <div className="flex flex-wrap items-center gap-6 pt-2">
-          {calendarUrl && labels.eventAddToCalendar ? (
-            <Button href={calendarUrl} variant="primary">
-              {labels.eventAddToCalendar}
-            </Button>
-          ) : null}
-          {labels.eventAllEvents ? <EditorialLink href="/events">{labels.eventAllEvents}</EditorialLink> : null}
-        </div>
+        {showActions ? (
+          <div className="flex flex-wrap items-center gap-6 pt-2">
+            {calendarUrl && labels.eventAddToCalendar ? (
+              <Button href={calendarUrl} variant="primary">
+                {labels.eventAddToCalendar}
+              </Button>
+            ) : null}
+            {labels.eventAllEvents ? <EditorialLink href="/events">{labels.eventAllEvents}</EditorialLink> : null}
+          </div>
+        ) : null}
       </div>
     </Section>
   );
